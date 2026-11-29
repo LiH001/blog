@@ -25,9 +25,11 @@ draft: false
 blog/
 ├── astro.config.mjs                 # Astro 配置文件，集成 MDX、Shiki 与 Vite 缓存设置
 ├── package.json                     # 依赖包声明（astro, three, tailwindcss, @astrojs/mdx 等）
+├── drafts/                          # 原始稿件备份（不参与站点构建）
 ├── public/
 │   ├── wallpapers/                  # 日/夜成对壁纸（cartethyia / citlali）
-│   └── ...                          # 静态 HTML 笔记、PDF 讲义与文章配图
+│   ├── notes/                       # 后续新增的静态 HTML/PDF 笔记目录
+│   └── ...                          # 既有静态笔记、PDF 讲义与文章配图
 ├── src/
 │   ├── components/                  # 页面公共组件
 │   │   ├── LeftSidebar.astro        # 左侧边栏：头像、导航菜单、壁纸与主题切换
@@ -43,9 +45,12 @@ blog/
 │   │   └── BlogPostLayout.astro     # 文章详情页布局（含 MathJax 与桌面/移动端目录）
 │   ├── pages/                       # 基于文件的静态路由（首页、归档、标签、项目、关于、RSS）
 │   ├── scripts/
-│   │   └── animations.ts            # 移动端汉堡菜单、代码块复制按钮与目录高亮
+│   │   └── ui.ts                    # 移动端汉堡菜单、代码块复制按钮与目录高亮
 │   ├── styles/
-│   │   └── global.css               # 液态玻璃 Design Tokens、响应式三栏布局与排版样式
+│   │   ├── global.css               # 全局样式入口
+│   │   ├── tokens.css               # 液态玻璃 Design Tokens 与固定壁纸背景
+│   │   ├── layout.css               # 响应式三栏布局、侧边栏与右侧小组件
+│   │   └── article.css              # 文章列表卡片与正文排版样式
 │   ├── utils/
 │   │   └── content.ts               # 文章排序、年份归档分组、阅读时长与标签哈希配色
 │   └── site.config.ts               # 站点与作者信息全局配置
@@ -68,7 +73,7 @@ blog/
 
 ### 1. 液态玻璃质感与日/夜成对壁纸
 
-在 `global.css` 中，整站采用固定视口背景层 `.site-backdrop` 搭配低遮罩、低模糊半径的液态玻璃表面，确保背景画面能清晰地透过卡片呈现，同时利用内高光描边与细微文字投影维持对比度：
+在 `tokens.css` 中，整站采用固定视口背景层 `.site-backdrop` 搭配低遮罩、低模糊半径的液态玻璃表面，确保背景画面能清晰地透过卡片呈现，同时利用内高光描边与细微文字投影维持对比度（由 `global.css` 统一引入 `tokens.css`、`layout.css` 与 `article.css`）：
 
 ```css
 @import "tailwindcss";

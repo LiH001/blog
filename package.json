@@ -14,7 +14,6 @@
     "@astrojs/rss": "latest",
     "@tailwindcss/postcss": "latest",
     "astro": "latest",
-    "gsap": "latest",
     "tailwindcss": "latest",
     "three": "^0.184.0",
     "typescript": "latest"

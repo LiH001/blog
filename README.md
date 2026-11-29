@@ -51,12 +51,18 @@ blog/
 │   ├── content/blog/               # Markdown / MDX 博客文章
 │   ├── layouts/                    # BaseLayout.astro / BlogPostLayout.astro
 │   ├── pages/                      # 静态路由页面（首页、归档、标签、项目、关于、RSS）
-│   ├── scripts/animations.ts       # 菜单折叠、代码复制与目录滚动高亮
-│   ├── styles/global.css           # 液态玻璃主题变量、三栏布局与文章排版样式
+│   ├── scripts/ui.ts               # 菜单折叠、代码复制与目录滚动高亮
+│   ├── styles/
+│   │   ├── global.css              # 全局样式入口
+│   │   ├── tokens.css              # 液态玻璃主题变量与壁纸背景层
+│   │   ├── layout.css              # 三栏布局、侧边栏、小组件与页脚
+│   │   └── article.css             # 文章卡片与正文排版样式
 │   └── utils/content.ts            # 文章排序、年份分组、阅读时长与标签哈希配色
 ├── public/
 │   ├── wallpapers/                 # 日/夜自适应背景壁纸
-│   └── ...                         # 静态 HTML/PDF 笔记、头像与文章插图
+│   ├── notes/                      # 后续新增的静态 HTML / PDF 笔记目录
+│   └── ...                         # 既有静态笔记、头像与文章插图
+├── drafts/                         # 原始稿件与文档备份（不参与构建）
 ├── astro.config.mjs                # Astro 配置文件
 ├── tsconfig.json                   # TypeScript 配置文件
 └── package.json                    # 项目依赖与运行脚本
