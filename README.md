@@ -100,6 +100,54 @@ npm run preview
 
 ---
 
+## 内容写作与维护指南
+
+### 1. 新增 Markdown / MDX 文章
+
+在 `src/content/blog/` 下新建 `<slug>.md`（或 `.mdx`），Frontmatter 需符合 `src/content.config.ts` 的校验规则：
+
+```yaml
+---
+title: "文章标题"
+description: "简短摘要，会显示在首页卡片与文章页头部"
+pubDate: 2026-11-29
+updatedDate: 2026-11-30 # 可选
+tags: ["主标签", "次标签"] # tags[0] 会作为卡片顶部彩色徽章
+cover: "/covers/example.png" # 可选，建议放于 public/covers/
+coverAlt: "封面描述" # 可选
+draft: false # 设为 true 时不会发布到线上
+---
+```
+
+- 正文支持 `$ ... $` 与 `$$ ... $$`（由 `BlogPostLayout.astro` 自动加载 MathJax v3 渲染）。
+- 文章插图建议放于 `public/images/<slug>/`，正文中使用 `/images/<slug>/xxx.png` 引用。
+
+### 2. 新增静态 HTML / PDF 笔记直链
+
+对于公式密集的 HTML 笔记或 PDF 讲义：
+
+1. 将文件放入 `public/notes/<filename>`（切勿移动根目录已有文件以免旧链接失效）。
+2. 在 `src/content/blog/` 下新建对应的 `.md` 文件，填写基本元信息并设置 `redirectUrl`：
+
+```yaml
+---
+title: "某课程复习笔记"
+description: "笔记简介..."
+pubDate: 2026-11-29
+tags: ["数学", "复习笔记"]
+redirectUrl: "/notes/example.pdf"
+draft: false
+---
+```
+
+### 3. 修改项目页与站点信息
+
+- 新增或编辑开源项目卡片：修改 `src/pages/projects.astro` 中的 `projects` 数组。
+- 修改作者名、简介、头像或社交链接：修改 `src/site.config.ts` 与 `src/components/LeftSidebar.astro`。
+- 维护约定：保持 `ShaderAnimation.astro`（右侧 `LiH` 晃动小组件）与 `src/styles/` 模块化液态玻璃样式；草稿备份文档放在 `drafts/`，不要放入 `src/content/blog/`。
+
+---
+
 ## 部署与自动化
 
 本项目适配 **Vercel** 自动化静态页面托管。向 GitHub 仓库的 `main` 分支推送代码（`git push`）后，Vercel 会自动执行 `npm run build` 并发布最新静态页面。
