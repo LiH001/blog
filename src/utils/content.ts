@@ -13,7 +13,7 @@ export async function getPublishedPosts() {
 export function formatDate(date: Date) {
   return new Intl.DateTimeFormat('zh-CN', {
     year: 'numeric',
-    month: 'long',
+    month: 'short',
     day: 'numeric'
   }).format(date);
 }
@@ -41,5 +41,47 @@ export function getAllTags(posts: BlogPost[]) {
     }
   }
 
-  return [...tagMap.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...tagMap.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+export function groupPostsByYear(posts: BlogPost[]) {
+  const groups = new Map<number, BlogPost[]>();
+  for (const post of posts) {
+    const year = post.data.pubDate.getFullYear();
+    const list = groups.get(year) ?? [];
+    list.push(post);
+    groups.set(year, list);
+  }
+  return [...groups.entries()]
+    .sort((a, b) => b[0] - a[0])
+    .map(([year, items]) => ({ year, posts: items }));
+}
+
+export function estimateReadingMinutes(post: BlogPost) {
+  if (post.data.redirectUrl) return null;
+  const body = post.body ?? '';
+  const cjkChars = (body.match(/[\u4e00-\u9fff]/g) ?? []).length;
+  const latinWords = body
+    .replace(/[\u4e00-\u9fff]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const minutes = Math.max(1, Math.ceil(cjkChars / 320 + latinWords / 200));
+  return minutes;
+}
+
+/**
+ * Deterministic muted pastel pill palette inspired by hugo-theme-stack's color-from-str.
+ */
+export function colorFromString(str: string) {
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const hue = Math.abs(hash) % 360;
+  return {
+    background: `hsl(${hue}, 55%, 86%)`,
+    color: `hsl(${hue}, 55%, 18%)`
+  };
 }

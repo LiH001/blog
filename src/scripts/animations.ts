@@ -1,147 +1,91 @@
-import { gsap } from 'gsap';
+const initMobileMenu = () => {
+  const toggleBtn = document.getElementById('toggle-menu');
+  const mainMenu = document.getElementById('main-menu');
+  if (!toggleBtn || !mainMenu) return;
 
-const mm = gsap.matchMedia();
+  if (toggleBtn.dataset.bound === 'true') return;
+  toggleBtn.dataset.bound = 'true';
 
-mm.add(
-  {
-    allowMotion: '(prefers-reduced-motion: no-preference)',
-    reduceMotion: '(prefers-reduced-motion: reduce)'
-  },
-  (context) => {
-    const reduceMotion = context.conditions?.reduceMotion;
-    const heroItems = gsap.utils.toArray<HTMLElement>('[data-animate="hero"]');
-    const cardItems = gsap.utils.toArray<HTMLElement>('[data-animate="card"]');
-    const floatItems = gsap.utils.toArray<HTMLElement>('[data-float]');
-    const waveItems = gsap.utils.toArray<HTMLElement>('[data-wave]');
+  toggleBtn.addEventListener('click', () => {
+    const isOpen = mainMenu.classList.toggle('show');
+    toggleBtn.classList.toggle('is-active', isOpen);
+    toggleBtn.setAttribute('aria-expanded', String(isOpen));
+  });
+};
 
-    document.documentElement.dataset.animations = reduceMotion ? 'reduced' : 'ready';
+const initCodeCopyButtons = () => {
+  const pres = document.querySelectorAll<HTMLPreElement>('.article-content pre');
+  pres.forEach((pre) => {
+    if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
 
-    if (reduceMotion) {
-      gsap.set([...heroItems, ...cardItems], {
-        autoAlpha: 1,
-        y: 0,
-        scale: 1,
-        filter: 'blur(0px)'
-      });
-      return;
-    }
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-block-wrapper';
+    pre.parentNode?.insertBefore(wrapper, pre);
+    wrapper.appendChild(pre);
 
-    gsap.defaults({ ease: 'power3.out' });
-    gsap.set([...heroItems, ...cardItems], {
-      autoAlpha: 0,
-      y: 34,
-      filter: 'blur(10px)'
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-code-btn';
+    btn.textContent = '复制';
+    btn.addEventListener('click', async () => {
+      const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.textContent = '已复制';
+        window.setTimeout(() => {
+          btn.textContent = '复制';
+        }, 1600);
+      } catch {
+        btn.textContent = '复制失败';
+      }
     });
 
-    const revealStatic = (items: HTMLElement[]) => {
-      gsap.set(items, {
-        autoAlpha: 1,
-        y: 0,
-        scale: 1,
-        rotationX: 0,
-        rotationY: 0,
-        filter: 'blur(0px)'
-      });
-    };
+    wrapper.appendChild(btn);
+  });
+};
 
-    window.setTimeout(() => {
-      const visibleCards = cardItems.filter((card) => {
-        const rect = card.getBoundingClientRect();
-        return rect.top < window.innerHeight * 1.15 && rect.bottom > -80;
-      });
+const initTocHighlight = () => {
+  const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+  if (tocLinks.length === 0) return;
 
-      revealStatic([...heroItems, ...visibleCards]);
-    }, 1800);
+  const headingPairs = tocLinks
+    .map((link) => {
+      const slug = link.dataset.tocLink;
+      const heading = slug ? document.getElementById(slug) : null;
+      return heading ? { link, heading } : null;
+    })
+    .filter((item): item is { link: HTMLAnchorElement; heading: HTMLElement } => item !== null);
 
-    gsap
-      .timeline({ delay: 0.18 })
-      .to(heroItems, {
-        autoAlpha: 1,
-        y: 0,
-        filter: 'blur(0px)',
-        duration: 0.92,
-        stagger: 0.11
-      });
+  if (headingPairs.length === 0) return;
 
-    const revealCard = (card: HTMLElement, index = 0) => {
-      gsap.to(card, {
-        autoAlpha: 1,
-        y: 0,
-        filter: 'blur(0px)',
-        duration: 0.72,
-        delay: Math.min(index * 0.08, 0.32),
-        overwrite: 'auto'
-      });
-    };
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const index = cardItems.indexOf(entry.target as HTMLElement);
-          revealCard(entry.target as HTMLElement, index);
-          observer.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.18, rootMargin: '0px 0px -8% 0px' }
-    );
-
-    cardItems.forEach((card) => observer.observe(card));
-
-    floatItems.forEach((item, index) => {
-      gsap.to(item, {
-        y: index % 2 === 0 ? -8 : 7,
-        rotation: index % 2 === 0 ? 1.5 : -1.5,
-        duration: 2.4 + index * 0.18,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut'
-      });
+  const setActive = (activeSlug: string) => {
+    tocLinks.forEach((link) => {
+      link.classList.toggle('is-active', link.dataset.tocLink === activeSlug);
     });
+  };
 
-    gsap.to(waveItems, {
-      scaleY: 0.35,
-      transformOrigin: 'center bottom',
-      duration: 0.74,
-      stagger: {
-        each: 0.12,
-        repeat: -1,
-        yoyo: true
-      },
-      ease: 'sine.inOut'
-    });
+  setActive(headingPairs[0].heading.id);
 
-    gsap.utils.toArray<HTMLElement>('[data-tilt-card]').forEach((card) => {
-      card.style.transformStyle = 'preserve-3d';
+  const observer = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible.length > 0) {
+        setActive(visible[0].target.id);
+      }
+    },
+    { rootMargin: '-24px 0px -70% 0px', threshold: 0 }
+  );
 
-      card.addEventListener('pointermove', (event) => {
-        const rect = card.getBoundingClientRect();
-        const x = (event.clientX - rect.left) / rect.width - 0.5;
-        const y = (event.clientY - rect.top) / rect.height - 0.5;
-        gsap.to(card, {
-          rotationY: x * 4,
-          rotationX: y * -4,
-          transformPerspective: 900,
-          duration: 0.32,
-          overwrite: 'auto'
-        });
-      });
+  headingPairs.forEach(({ heading }) => observer.observe(heading));
+};
 
-      card.addEventListener('pointerenter', () => {
-        gsap.to(card, { y: -8, scale: 1.018, duration: 0.32, overwrite: 'auto' });
-      });
+const initStackUI = () => {
+  initMobileMenu();
+  initCodeCopyButtons();
+  initTocHighlight();
+};
 
-      card.addEventListener('pointerleave', () => {
-        gsap.to(card, {
-          y: 0,
-          scale: 1,
-          rotationX: 0,
-          rotationY: 0,
-          duration: 0.46,
-          ease: 'power3.out',
-          overwrite: 'auto'
-        });
-      });
-    });
-  }
-);
+initStackUI();
+document.addEventListener('astro:after-swap', initStackUI);

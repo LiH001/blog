@@ -1,0 +1,119 @@
+---
+import type { BlogPost } from '@/utils/content';
+import {
+  colorFromString,
+  estimateReadingMinutes,
+  formatDate,
+  postToSlug,
+  tagToSlug
+} from '@/utils/content';
+
+interface Props {
+  post: BlogPost;
+}
+
+const { post } = Astro.props;
+const href = post.data.redirectUrl ?? `/blog/${postToSlug(post)}/`;
+const readingMinutes = estimateReadingMinutes(post);
+const categoryTag = post.data.tags[0];
+const restTags = post.data.tags.slice(1);
+const categoryColor = categoryTag ? colorFromString(categoryTag) : null;
+
+const redirectFormat = post.data.redirectUrl
+  ? post.data.redirectUrl.toLowerCase().endsWith('.pdf')
+    ? 'PDF 笔记'
+    : 'HTML 笔记'
+  : null;
+---
+
+<article class={post.data.cover ? 'has-image' : undefined}>
+  {
+    post.data.cover && (
+      <div class="article-image">
+        <a href={href}>
+          <img
+            src={post.data.cover}
+            alt={post.data.coverAlt ?? post.data.title}
+            loading="lazy"
+          />
+        </a>
+      </div>
+    )
+  }
+
+  <div class="article-details">
+    {
+      (categoryTag || redirectFormat) && (
+        <header class="article-category">
+          {categoryTag && categoryColor && (
+            <a
+              href={`/tags/${tagToSlug(categoryTag)}/`}
+              style={`background-color: ${categoryColor.background}; color: ${categoryColor.color};`}
+            >
+              {categoryTag}
+            </a>
+          )}
+          {redirectFormat && (
+            <span
+              class="badge-pill"
+              style="background-color: var(--card-background-selected); color: var(--card-text-color-secondary);"
+            >
+              {redirectFormat}
+            </span>
+          )}
+        </header>
+      )
+    }
+
+    <div class="article-title-wrapper">
+      <h2 class="article-title">
+        <a href={href}>{post.data.title}</a>
+      </h2>
+      <p class="article-subtitle">{post.data.description}</p>
+    </div>
+
+    <footer class="article-meta">
+      <div class="inline-meta">
+        <span class="meta-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"></path>
+            <path d="M16 3v4"></path>
+            <path d="M8 3v4"></path>
+            <path d="M4 11h16"></path>
+            <path d="M11 15h1"></path>
+            <path d="M12 15v3"></path>
+          </svg>
+          <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+        </span>
+
+        {
+          readingMinutes && (
+            <span class="meta-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path>
+                <path d="M12 7v5l3 3"></path>
+              </svg>
+              <span>阅读约 {readingMinutes} 分钟</span>
+            </span>
+          )
+        }
+      </div>
+
+      {
+        restTags.length > 0 && (
+          <div class="article-tags inline-meta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path>
+              <path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3z"></path>
+            </svg>
+            {restTags.map((tag) => (
+              <a href={`/tags/${tagToSlug(tag)}/`} class="link">
+                {tag}
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </footer>
+  </div>
+</article>

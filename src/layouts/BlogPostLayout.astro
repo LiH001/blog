@@ -1,8 +1,14 @@
 ---
 import type { MarkdownHeading } from 'astro';
 import type { BlogPost } from '@/utils/content';
-import { formatDate, tagToSlug } from '@/utils/content';
+import {
+  colorFromString,
+  estimateReadingMinutes,
+  formatDate,
+  tagToSlug
+} from '@/utils/content';
 import BaseLayout from './BaseLayout.astro';
+import RightSidebar from '@/components/RightSidebar.astro';
 
 interface Props {
   post: BlogPost;
@@ -11,6 +17,10 @@ interface Props {
 
 const { post, headings } = Astro.props;
 const visibleHeadings = headings.filter((heading) => heading.depth > 1 && heading.depth < 4);
+const hasToc = visibleHeadings.length > 0;
+const readingMinutes = estimateReadingMinutes(post);
+const categoryTag = post.data.tags[0];
+const categoryColor = categoryTag ? colorFromString(categoryTag) : null;
 ---
 
 <BaseLayout
@@ -18,7 +28,15 @@ const visibleHeadings = headings.filter((heading) => heading.depth > 1 && headin
   description={post.data.description}
   image={post.data.cover}
   type="article"
+  hasRightSidebar={true}
 >
+  <RightSidebar
+    slot="right-sidebar"
+    headings={headings}
+    showWidgets={!hasToc}
+    hideOnMobile={hasToc}
+  />
+
   <script is:inline>
     window.MathJax = {
       tex: {
@@ -29,64 +47,116 @@ const visibleHeadings = headings.filter((heading) => heading.depth > 1 && headin
   </script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 
-  <article class="mx-auto max-w-4xl">
-    <header class="mb-8">
-      <div class="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted">
-        <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
-        {
-          post.data.tags.map((tag) => (
-            <a
-              class="rounded-md border border-line bg-surface px-2.5 py-1 hover:border-accent hover:text-accent"
-              href={`/tags/${tagToSlug(tag)}/`}
-            >
-              {tag}
-            </a>
-          ))
-        }
-      </div>
-      <h1 class="max-w-3xl text-4xl font-black leading-tight tracking-normal text-ink sm:text-5xl">
-        {post.data.title}
-      </h1>
-      <p class="mt-5 max-w-2xl text-lg leading-8 text-muted">{post.data.description}</p>
-    </header>
-
-    {
-      post.data.cover && (
-        <img
-          src={post.data.cover}
-          alt={post.data.coverAlt ?? post.data.title}
-          class="mb-10 aspect-[1200/630] w-full rounded-lg border border-line object-cover"
-          loading="eager"
-        />
-      )
-    }
-
-    <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_220px]">
-      <div class="prose max-w-none">
-        <slot />
-      </div>
+  <article class="main-article">
+    <header class="article-header">
       {
-        visibleHeadings.length > 0 && (
-          <aside class="hidden lg:block">
-            <div class="glass-card sticky top-24 rounded-lg p-5 text-sm">
-              <p class="mb-3 font-semibold text-ink">目录</p>
-              <nav class="flex flex-col gap-2 text-muted" aria-label="文章目录">
-                {visibleHeadings.map((heading) => (
-                  <a
-                    class:list={[
-                      'hover:text-accent',
-                      heading.depth === 3 && 'pl-3'
-                    ]}
-                    href={`#${heading.slug}`}
-                  >
-                    {heading.text}
-                  </a>
-                ))}
-              </nav>
-            </div>
-          </aside>
+        post.data.cover && (
+          <div class="article-image">
+            <img
+              src={post.data.cover}
+              alt={post.data.coverAlt ?? post.data.title}
+              loading="eager"
+            />
+          </div>
         )
       }
-    </div>
+
+      <div class="article-details">
+        {
+          categoryTag && categoryColor && (
+            <div class="article-category">
+              <a
+                href={`/tags/${tagToSlug(categoryTag)}/`}
+                style={`background-color: ${categoryColor.background}; color: ${categoryColor.color};`}
+              >
+                {categoryTag}
+              </a>
+            </div>
+          )
+        }
+
+        <div class="article-title-wrapper">
+          <h1 class="article-title">{post.data.title}</h1>
+          <p class="article-subtitle">{post.data.description}</p>
+        </div>
+
+        <div class="article-meta">
+          <div class="inline-meta">
+            <span class="meta-item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"></path>
+                <path d="M16 3v4"></path>
+                <path d="M8 3v4"></path>
+                <path d="M4 11h16"></path>
+              </svg>
+              <time datetime={post.data.pubDate.toISOString()}>{formatDate(post.data.pubDate)}</time>
+            </span>
+
+            {
+              readingMinutes && (
+                <span class="meta-item">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"></path>
+                    <path d="M12 7v5l3 3"></path>
+                  </svg>
+                  <span>阅读约 {readingMinutes} 分钟</span>
+                </span>
+              )
+            }
+          </div>
+        </div>
+      </div>
+
+      {
+        hasToc && (
+          <section class="article-toc">
+            <details>
+              <summary>
+                <svg class="toc-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 6l6 6l-6 6"></path>
+                </svg>
+                <span>目录</span>
+              </summary>
+              <nav class="toc-nav" aria-label="文章目录">
+                <ul>
+                  {visibleHeadings.map((heading) => (
+                    <li>
+                      <a
+                        href={`#${heading.slug}`}
+                        class={heading.depth === 3 ? 'depth-3' : undefined}
+                      >
+                        {heading.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </details>
+          </section>
+        )
+      }
+    </header>
+
+    <section class="article-content">
+      <slot />
+    </section>
+
+    <footer class="article-footer">
+      {
+        post.data.tags.length > 0 && (
+          <div class="article-tags">
+            {post.data.tags.map((tag) => (
+              <a
+                href={`/tags/${tagToSlug(tag)}/`}
+                style="padding: 5px 12px; border-radius: var(--tag-border-radius); background: var(--body-background); color: var(--card-text-color-secondary); font-size: 0.84rem;"
+              >
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )
+      }
+      <a href="/blog/" class="link text-sm font-semibold">← 返回文章归档</a>
+    </footer>
   </article>
 </BaseLayout>

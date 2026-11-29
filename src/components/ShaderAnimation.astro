@@ -25,20 +25,30 @@ const { label = 'Shader animation', class: className = '' } = Astro.props;
 
     uniform vec2 resolution;
     uniform float time;
+    uniform float darkMix;
 
     void main(void) {
       vec2 uv = (gl_FragCoord.xy * 2.0 - resolution.xy) / min(resolution.x, resolution.y);
       float t = time * 0.05;
       float lineWidth = 0.002;
 
-      vec3 color = vec3(0.0);
+      vec3 wave = vec3(0.0);
       for (int j = 0; j < 3; j++) {
         for (int i = 0; i < 5; i++) {
-          color[j] += lineWidth * float(i * i) / abs(fract(t - 0.01 * float(j) + float(i) * 0.01) * 5.0 - length(uv) + mod(uv.x + uv.y, 0.2));
+          wave[j] += lineWidth * float(i * i) / abs(fract(t - 0.012 * float(j) + float(i) * 0.015) * 1.9 - length(uv) + mod(uv.x + uv.y, 0.2));
         }
       }
 
-      gl_FragColor = vec4(color[0], color[1], color[2], 1.0);
+      // Dark theme: deep cosmic backdrop with luminous prismatic ripples
+      vec3 darkColor = mix(vec3(0.02, 0.03, 0.08), vec3(1.0), clamp(wave, 0.0, 1.0));
+
+      // Light theme: clean pearlescent backdrop with tight chromatic prism ripples (mirroring dark mode's gold/cyan edge separation)
+      vec3 lightBase = mix(vec3(0.91, 0.95, 0.99), vec3(0.98, 0.99, 1.0), clamp(uv.y * 0.5 + 0.5, 0.0, 1.0));
+      vec3 tightWave = pow(clamp(wave, 0.0, 1.0), vec3(1.45));
+      vec3 lightColor = clamp(lightBase - tightWave * vec3(0.62, 0.54, 0.42), 0.0, 1.0);
+
+      vec3 finalColor = mix(lightColor, darkColor, darkMix);
+      gl_FragColor = vec4(finalColor, 1.0);
     }
   `;
 
@@ -48,14 +58,18 @@ const { label = 'Shader animation', class: className = '' } = Astro.props;
     if (container.dataset.shaderReady === 'true') return;
     container.dataset.shaderReady = 'true';
 
+    const getIsDark = () => document.documentElement.classList.contains('dark');
+    let targetDarkMix = getIsDark() ? 1.0 : 0.0;
+
     const camera = new THREE.Camera();
     camera.position.z = 1;
 
     const scene = new THREE.Scene();
     const geometry = new THREE.PlaneGeometry(2, 2);
     const uniforms = {
-      time: { value: 1.0 },
-      resolution: { value: new THREE.Vector2() }
+      time: { value: 11.0 },
+      resolution: { value: new THREE.Vector2() },
+      darkMix: { value: targetDarkMix }
     };
 
     const material = new THREE.ShaderMaterial({
@@ -66,16 +80,19 @@ const { label = 'Shader animation', class: className = '' } = Astro.props;
 
     const mesh = new THREE.Mesh(geometry, material);
     scene.add(mesh);
-    // --- LiH text mesh ---
+
+    // --- LiH wobbling text mesh (alpha mask in white) ---
     const textCanvas = document.createElement('canvas');
     textCanvas.width = 512;
     textCanvas.height = 128;
     const tctx = textCanvas.getContext('2d');
-    tctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
-    tctx.font = 'bold 96px "Segoe UI", system-ui, sans-serif';
-    tctx.textAlign = 'center';
-    tctx.textBaseline = 'middle';
-    tctx.fillText('LiH', 256, 64);
+    if (tctx) {
+      tctx.fillStyle = 'rgba(255, 255, 255, 1)';
+      tctx.font = 'bold 96px "Segoe UI", system-ui, sans-serif';
+      tctx.textAlign = 'center';
+      tctx.textBaseline = 'middle';
+      tctx.fillText('LiH', 256, 64);
+    }
 
     const textTexture = new THREE.CanvasTexture(textCanvas);
     textTexture.minFilter = THREE.LinearFilter;
@@ -83,14 +100,12 @@ const { label = 'Shader animation', class: className = '' } = Astro.props;
 
     const textVertexShader = `
       varying vec2 vUv;
-      varying vec3 vPos;
       uniform float time;
       void main() {
         vUv = uv;
         vec3 pos = position;
         pos.x += sin(pos.y * 10.0 + time * 0.15) * 0.015;
         pos.y += cos(pos.x * 10.0 + time * 0.12) * 0.015;
-        vPos = pos;
         gl_Position = vec4(pos, 1.0);
       }
     `;
@@ -98,24 +113,28 @@ const { label = 'Shader animation', class: className = '' } = Astro.props;
     const textFragmentShader = `
       precision highp float;
       varying vec2 vUv;
-      varying vec3 vPos;
       uniform float time;
+      uniform float darkMix;
       uniform sampler2D tex;
       void main() {
         vec4 texColor = texture2D(tex, vUv);
         float pulse = 0.55 + 0.45 * sin(time * 0.12);
         float glow = 0.6 + 0.4 * sin(time * 0.18 + 1.5);
-        vec3 glowColor = vec3(0.45, 0.35, 0.95) * glow * texColor.a;
-        vec3 finalColor = mix(texColor.rgb, glowColor + texColor.rgb, glow * 0.5);
-        float alpha = texColor.a * (0.75 + pulse * 0.25);
-        gl_FragColor = vec4(finalColor, alpha);
+
+        vec3 darkInk = vec3(0.96, 0.98, 1.0) + vec3(0.45, 0.35, 0.95) * glow * 0.45;
+        vec3 lightInk = mix(vec3(0.08, 0.16, 0.32), vec3(0.16, 0.36, 0.62), glow * 0.35);
+        vec3 ink = mix(lightInk, darkInk, darkMix);
+
+        float alpha = texColor.a * (0.82 + pulse * 0.18);
+        gl_FragColor = vec4(ink, alpha);
       }
     `;
 
-    const textGeometry = new THREE.PlaneGeometry(1.6, 0.4);
+    const textGeometry = new THREE.PlaneGeometry(1.5, 0.375);
     const textMaterial = new THREE.ShaderMaterial({
       uniforms: {
         time: uniforms.time,
+        darkMix: uniforms.darkMix,
         tex: { value: textTexture }
       },
       vertexShader: textVertexShader,
@@ -128,7 +147,6 @@ const { label = 'Shader animation', class: className = '' } = Astro.props;
     const textMesh = new THREE.Mesh(textGeometry, textMaterial);
     textMesh.position.z = 0.02;
     scene.add(textMesh);
-
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -150,6 +168,11 @@ const { label = 'Shader animation', class: className = '' } = Astro.props;
 
     const render = () => {
       uniforms.time.value += prefersReducedMotion.matches ? 0 : 0.05;
+      if (prefersReducedMotion.matches) {
+        uniforms.darkMix.value = targetDarkMix;
+      } else {
+        uniforms.darkMix.value += (targetDarkMix - uniforms.darkMix.value) * 0.12;
+      }
       renderer.render(scene, camera);
     };
 
@@ -157,6 +180,20 @@ const { label = 'Shader animation', class: className = '' } = Astro.props;
       render();
       animationId = window.requestAnimationFrame(animate);
     };
+
+    const syncTheme = () => {
+      targetDarkMix = getIsDark() ? 1.0 : 0.0;
+      if (prefersReducedMotion.matches) {
+        render();
+      }
+    };
+
+    const classObserver = new MutationObserver(syncTheme);
+    classObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class']
+    });
+    window.addEventListener('theme-change', syncTheme);
 
     const resizeObserver = new ResizeObserver(() => {
       resize();
@@ -186,6 +223,8 @@ const { label = 'Shader animation', class: className = '' } = Astro.props;
       'astro:before-swap',
       () => {
         prefersReducedMotion.removeEventListener('change', onMotionChange);
+        window.removeEventListener('theme-change', syncTheme);
+        classObserver.disconnect();
         resizeObserver.disconnect();
         window.cancelAnimationFrame(animationId);
         renderer.dispose();
@@ -203,9 +242,9 @@ const { label = 'Shader animation', class: className = '' } = Astro.props;
 <style>
   .shader-animation {
     position: relative;
-    min-height: 14rem;
+    width: 100%;
+    aspect-ratio: 1 / 1;
     overflow: hidden;
-    background: #020617;
     isolation: isolate;
   }
 
@@ -214,5 +253,4 @@ const { label = 'Shader animation', class: className = '' } = Astro.props;
     width: 100%;
     height: 100%;
   }
-
 </style>

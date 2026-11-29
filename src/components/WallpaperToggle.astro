@@ -1,0 +1,58 @@
+<li id="wallpaper-toggle">
+  <button
+    type="button"
+    class="theme-menu-btn"
+    data-wallpaper-cycle
+    aria-label="切换背景壁纸"
+    title="点击切换背景：卡提希娅 / 茜特菈莉（均自动适配日/夜模式）"
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 8h.01"></path>
+      <path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z"></path>
+      <path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5"></path>
+      <path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"></path>
+    </svg>
+    <span data-wallpaper-label>背景 · 卡提希娅</span>
+  </button>
+</li>
+
+<script>
+  type WallpaperChoice = 'cartethyia' | 'citlali';
+
+  const WALLPAPER_LABELS: Record<WallpaperChoice, string> = {
+    cartethyia: '背景 · 卡提希娅',
+    citlali: '背景 · 茜特菈莉'
+  };
+
+  const getCurrentWallpaper = (): WallpaperChoice => {
+    const val = document.documentElement.dataset.wallpaper || localStorage.getItem('wallpaper');
+    return val === 'citlali' ? 'citlali' : 'cartethyia';
+  };
+
+  const syncWallpaperUI = () => {
+    const btn = document.querySelector<HTMLButtonElement>('[data-wallpaper-cycle]');
+    if (!btn) return;
+    const current = getCurrentWallpaper();
+    const label = btn.querySelector<HTMLElement>('[data-wallpaper-label]');
+    if (label) label.textContent = WALLPAPER_LABELS[current];
+  };
+
+  const bindWallpaperToggle = () => {
+    const btn = document.querySelector<HTMLButtonElement>('[data-wallpaper-cycle]');
+    if (!btn) return;
+    syncWallpaperUI();
+
+    if (btn.dataset.bound === 'true') return;
+    btn.dataset.bound = 'true';
+
+    btn.addEventListener('click', () => {
+      const next: WallpaperChoice = getCurrentWallpaper() === 'cartethyia' ? 'citlali' : 'cartethyia';
+      localStorage.setItem('wallpaper', next);
+      document.documentElement.dataset.wallpaper = next;
+      syncWallpaperUI();
+    });
+  };
+
+  bindWallpaperToggle();
+  document.addEventListener('astro:after-swap', bindWallpaperToggle);
+</script>

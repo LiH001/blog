@@ -1,0 +1,115 @@
+---
+import type { MarkdownHeading } from 'astro';
+import ShaderAnimation from './ShaderAnimation.astro';
+import { getAllTags, getPublishedPosts, groupPostsByYear } from '@/utils/content';
+
+interface Props {
+  headings?: MarkdownHeading[];
+  showWidgets?: boolean;
+  hideOnMobile?: boolean;
+}
+
+const { headings = [], showWidgets = true, hideOnMobile = false } = Astro.props;
+const visibleHeadings = headings.filter((h) => h.depth > 1 && h.depth < 4);
+
+const posts = showWidgets ? await getPublishedPosts() : [];
+const years = showWidgets ? groupPostsByYear(posts) : [];
+const tags = showWidgets ? getAllTags(posts).slice(0, 12) : [];
+---
+
+<aside class:list={['sidebar right-sidebar', hideOnMobile && 'hide-mobile']}>
+  {
+    visibleHeadings.length > 0 && (
+      <section class="widget">
+        <div class="widget-header">
+          <div class="widget-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 9l14 0"></path>
+              <path d="M5 15l14 0"></path>
+              <path d="M11 4l-4 16"></path>
+              <path d="M17 4l-4 16"></path>
+            </svg>
+          </div>
+          <h2 class="widget-title section-title">目录</h2>
+        </div>
+
+        <div class="widget--toc">
+          <nav class="toc-nav" aria-label="文章目录" data-toc-nav>
+            <ul>
+              {visibleHeadings.map((heading) => (
+                <li>
+                  <a
+                    href={`#${heading.slug}`}
+                    class={heading.depth === 3 ? 'depth-3' : undefined}
+                    data-toc-link={heading.slug}
+                  >
+                    {heading.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </section>
+    )
+  }
+
+  {
+    showWidgets && (
+      <>
+        <section class="widget">
+          <div class="widget-card">
+            <ShaderAnimation label="LiH 晃动着色器小组件" />
+          </div>
+        </section>
+
+        <section class="widget archives">
+          <div class="widget-header">
+            <div class="widget-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.828 9.172a4 4 0 1 0 0 5.656a10 10 0 0 0 2.172 -2.828a10 10 0 0 1 2.172 -2.828a4 4 0 1 1 0 5.656a10 10 0 0 1 -2.172 -2.828a10 10 0 0 0 -2.172 -2.828"></path>
+              </svg>
+            </div>
+            <h2 class="widget-title section-title">
+              <a href="/blog/">归档</a>
+            </h2>
+          </div>
+
+          <div class="widget-archive--list">
+            {years.map((group) => (
+              <div class="archives-year">
+                <a href={`/blog/#year-${group.year}`}>
+                  <span class="year">{group.year}</span>
+                  <span class="count">{group.posts.length}</span>
+                </a>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section class="widget tagCloud">
+          <div class="widget-header">
+            <div class="widget-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7.5 7.5m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"></path>
+                <path d="M3 6v5.172a2 2 0 0 0 .586 1.414l7.71 7.71a2.41 2.41 0 0 0 3.408 0l5.592 -5.592a2.41 2.41 0 0 0 0 -3.408l-7.71 -7.71a2 2 0 0 0 -1.414 -.586h-5.172a3 3 0 0 0 -3 3z"></path>
+              </svg>
+            </div>
+            <h2 class="widget-title section-title">
+              <a href="/tags/">标签云</a>
+            </h2>
+          </div>
+
+          <div class="tagCloud-tags">
+            {tags.map((tag) => (
+              <a href={`/tags/${tag.slug}/`}>
+                {tag.name}
+                <span class="tag-count">{tag.count}</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      </>
+    )
+  }
+</aside>

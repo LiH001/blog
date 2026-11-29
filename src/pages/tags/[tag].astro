@@ -19,25 +19,45 @@ const posts = (await getPublishedPosts()).filter((post) =>
 ---
 
 <BaseLayout title={`标签：${tag.name}`} description={`浏览 ${tag.name} 标签下的文章。`}>
-  <section class="mb-8">
-    <p class="mb-2 text-sm font-semibold text-accent">Tag</p>
-    <h1 class="text-4xl font-black tracking-normal text-ink">{tag.name}</h1>
-    <p class="mt-3 text-lg text-muted">{posts.length} 篇文章</p>
-  </section>
+  <header>
+    <h3 class="section-title">标签</h3>
+    <div class="section-card">
+      <div class="section-details">
+        <p class="section-count">{posts.length} 篇文章</p>
+        <h1 class="section-term">{tag.name}</h1>
+      </div>
+    </div>
+  </header>
 
-  <div class="grid gap-5">
+  <section class="article-list--compact">
     {
-      posts.map((post) => (
-        <article data-animate="card" data-tilt-card class="glass-card rounded-lg p-5 transition">
-          <time class="text-sm text-muted" datetime={post.data.pubDate.toISOString()}>
-            {formatDate(post.data.pubDate)}
-          </time>
-          <h2 class="mt-3 text-2xl font-bold text-ink">
-            <a href={post.data.redirectUrl ?? `/blog/${postToSlug(post)}/`}>{post.data.title}</a>
-          </h2>
-          <p class="mt-2 leading-7 text-muted">{post.data.description}</p>
-        </article>
-      ))
+      posts.map((post) => {
+        const href = post.data.redirectUrl ?? `/blog/${postToSlug(post)}/`;
+        return (
+          <article>
+            <a href={href}>
+              <div class="article-details">
+                <h2 class="article-title">{post.data.title}</h2>
+                <div class="article-preview">
+                  <time datetime={post.data.pubDate.toISOString()}>
+                    {formatDate(post.data.pubDate)}
+                  </time>
+                  <span> · {post.data.description}</span>
+                </div>
+              </div>
+              {post.data.cover && (
+                <div class="article-image">
+                  <img
+                    src={post.data.cover}
+                    alt={post.data.coverAlt ?? post.data.title}
+                    loading="lazy"
+                  />
+                </div>
+              )}
+            </a>
+          </article>
+        );
+      })
     }
-  </div>
+  </section>
 </BaseLayout>
