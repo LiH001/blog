@@ -1,26 +1,24 @@
 # Personal Tech Blog | LiH 的个人技术笔记
 
-[![Astro](https://img.shields.io/badge/Astro-v5.x-ff5a03?style=flat-square&logo=astro)](https://astro.build/)
+[![Astro](https://img.shields.io/badge/Astro-v6.x-ff5a03?style=flat-square&logo=astro)](https://astro.build/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-v4.x-38bdf8?style=flat-square&logo=tailwind-css)](https://tailwindcss.com/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-latest-3178c6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)](./LICENSE)
 
-这是一个基于 **Astro**、**Tailwind CSS v4** 和 **TypeScript** 搭建的轻量级、响应式个人技术笔记博客。集成了 **Three.js** 3D 自定义着色器背景以及 **GSAP** 微交互动效，提供极致的视觉体验和顺滑的使用手感。
+这是一个基于 **Astro**、**Tailwind CSS v4** 和 **TypeScript** 搭建的响应式个人技术笔记博客。视觉布局参考 [hugo-theme-stack](https://github.com/CaiJimmy/hugo-theme-stack) 的经典三栏卡片结构，结合清透的**液态玻璃（Liquid Glass）**表面、日/夜自适应背景壁纸，以及由 **Three.js** 驱动的 1:1 正方形 `LiH` 晃动着色器小组件。
 
-**项目地址**：[https://github.com/LiH001/blog](https://github.com/LiH001/blog)  
-**在线演示**：[https://blog-five-mocha-42.vercel.app/](https://blog-five-mocha-42.vercel.app/)
+**项目地址**：[https://github.com/LiH001/blog](https://github.com/LiH001/blog)
 
 ---
 
 ## 核心特性
 
-- **极具质感的视觉设计**：采用现代**毛玻璃拟物风 (Glassmorphism)** 设计，搭配精致的网格背景与半透明卡片阴影。
-- **三态主题切换**：支持浅色 (Light)、深色 (Dark) 和跟随系统 (System) 三种主题模式，通过内联同步脚本优化，彻底**防止页面加载时的白屏闪烁 (FOUC)**。
-- **深色主题对比度优化**：针对深色模式重新设计了所有按钮、分类标签云（Tags）、卡片和代码块的配色方案，确保在任何屏幕和光线下都有高水平的对比度和极佳的可读性。
-- **着色器 3D 动效背景**：使用 **Three.js** 开发的自定义片元/顶点着色器（Fragment/Vertex Shader）背景，为博客带来生动的流动感和未来感。
-- **极速静态生成 (SSG)**：基于 Astro 纯静态路由渲染，页面秒开。
-- **Markdown & MDX 深度集成**：支持快速编写数学公式、插入代码段并集成 Shiki 代码语法着色（使用 `github-dark` 主题）。
-- **内容集合规范管理**：基于 Astro Content Collections，实现文章发布状态过滤、按时间倒序排列、自动化标签关联等。
+- **Stack 三栏布局 + 液态玻璃质感**：左侧固定个人信息与导航栏，中间为文章卡片与阅读主栏，右侧集成小组件、归档、标签云与文章目录；采用低遮罩高透玻璃渐变、内外高光描边与细微文字投影，兼顾背景通透度与阅读清晰度。
+- **日/夜双壁纸联动切换**：内置「卡提希娅」与「茜特菈莉」两套日/夜成对壁纸，随浅色 / 深色模式自动切换昼夜画面，并支持在侧边栏一键切换。
+- **三态主题切换与防闪烁**：支持跟随系统 (System)、浅色 (Light) 与深色 (Dark) 三种模式，通过 `<head>` 同步内联脚本恢复主题与壁纸状态，防止页面加载闪烁 (FOUC)。
+- **主题自适应 Three.js 着色器小组件**：右侧栏内置 1:1 正方形 `LiH` 晃动 WebGL 画布，在深色模式下呈现夜空霓虹波纹，在浅色模式下自动切换为冰蓝棱镜色散波纹与深海蓝字体。
+- **原生轻量交互**：使用浏览器原生 `IntersectionObserver` 实现阅读目录（TOC）自动高亮，配合代码块一键复制按钮与移动端汉堡折叠菜单，无需重型动画库即可流畅交互。
+- **Markdown / MDX 与静态笔记直链**：集成 Shiki 代码高亮（`github-dark`）与 MathJax 数学公式渲染，并支持通过 `redirectUrl` 直接链接 `public/` 下的静态 HTML 或 PDF 课程复习笔记。
 
 ---
 
@@ -28,14 +26,13 @@
 
 | 模块 | 选型 | 说明 |
 | :--- | :--- | :--- |
-| **基础框架** | **Astro 5.x** | 新一代静态网站生成器，极佳的开发体验与极致的体积优化 |
-| **编程语言** | **TypeScript** | 强类型支撑，保证逻辑严谨性 |
-| **样式与布局** | **Tailwind CSS v4** + PostCSS | 采用全新 v4 架构的 CSS 样式引擎，实现更高效的编译和灵活的主题适配 |
-| **3D 渲染** | **Three.js** | 用于渲染头部区域动态粒子/流动着色器动画 |
-| **交互动效** | **GSAP** | 驱动流畅的卡片倾斜、悬浮及滚动交互过渡效果 |
-| **内容解析** | **@astrojs/mdx** | 允许在 Markdown 中直接导入并使用 Astro 组件 |
-| **代码高亮** | **Shiki** | 运行于编译时的精准代码语法着色 |
-| **部署托管** | **Vercel** | Git 挂钩自动化 CI/CD，支持全球边缘网络 CDN 加速 |
+| **基础框架** | **Astro 6.x** | 静态站点生成（SSG）与 Content Collections 内容管理 |
+| **编程语言** | **TypeScript** | 类型安全的内容处理与前端交互脚本 |
+| **样式系统** | **Tailwind CSS v4** + CSS Variables | 液态玻璃 Design Tokens、响应式三栏网格与深浅色主题变量 |
+| **3D 着色器** | **Three.js** | 驱动右侧栏 1:1 正方形 `LiH` 晃动着色器小组件，支持日/夜平滑渐变 |
+| **内容解析** | **@astrojs/mdx** + **Shiki** + **MathJax** | Markdown/MDX 渲染、代码高亮与 LaTeX 数学公式支持 |
+| **交互实现** | 原生 Web API | `IntersectionObserver` 目录高亮、剪贴板复制与响应式菜单控制 |
+| **部署托管** | **Vercel** | 关联 GitHub `main` 分支自动触发构建与发布 |
 
 ---
 
@@ -44,17 +41,25 @@
 ```bash
 blog/
 ├── src/
-│   ├── components/      # 重用 UI 组件 (如 ThemeToggle.astro, ShaderAnimation.astro 等)
-│   ├── content/         # Markdown / MDX 博客文章与内容配置 (Content Collections)
-│   ├── layouts/         # 基础页面模板布局 (BaseLayout.astro)
-│   ├── pages/           # Astro 页面文件 (定义 /blog, /about, /projects 等静态路由)
-│   ├── scripts/         # 交互与初始化脚本 (如防闪烁内联脚本)
-│   ├── styles/          # 全局样式配置 (global.css)
-│   └── utils/           # 辅助工具函数 (如内容格式化、标签整理)
-├── public/              # 静态公共资源 (头像、图标等)
-├── astro.config.mjs     # Astro 配置文件
-├── tsconfig.json        # TypeScript 配置文件
-└── package.json         # 项目依赖与运行脚本
+│   ├── components/
+│   │   ├── ArticleCard.astro       # 文章卡片（含哈希标签色块与直链格式徽章）
+│   │   ├── LeftSidebar.astro       # 左侧栏（头像、导航、社交链接、壁纸与主题切换）
+│   │   ├── RightSidebar.astro      # 右侧栏（LiH 小组件、年份归档、标签云、文章目录）
+│   │   ├── ShaderAnimation.astro   # Three.js 日/夜自适应 LiH 着色器小组件
+│   │   ├── ThemeToggle.astro       # 三态主题切换按钮
+│   │   └── WallpaperToggle.astro   # 背景壁纸切换按钮
+│   ├── content/blog/               # Markdown / MDX 博客文章
+│   ├── layouts/                    # BaseLayout.astro / BlogPostLayout.astro
+│   ├── pages/                      # 静态路由页面（首页、归档、标签、项目、关于、RSS）
+│   ├── scripts/animations.ts       # 菜单折叠、代码复制与目录滚动高亮
+│   ├── styles/global.css           # 液态玻璃主题变量、三栏布局与文章排版样式
+│   └── utils/content.ts            # 文章排序、年份分组、阅读时长与标签哈希配色
+├── public/
+│   ├── wallpapers/                 # 日/夜自适应背景壁纸
+│   └── ...                         # 静态 HTML/PDF 笔记、头像与文章插图
+├── astro.config.mjs                # Astro 配置文件
+├── tsconfig.json                   # TypeScript 配置文件
+└── package.json                    # 项目依赖与运行脚本
 ```
 
 ---
@@ -70,31 +75,20 @@ cd blog
 
 ### 2. 安装依赖
 
-推荐使用 `npm` 进行依赖安装：
-
 ```bash
 npm install
 ```
 
-### 3. 本地开发
-
-启动本地开发服务器（默认运行在 `http://localhost:4321`）：
+### 3. 本地开发与预览
 
 ```bash
 npm run dev
 ```
 
-### 4. 生产环境打包
-
-静态生成所有的 HTML、CSS 与 JS 文件：
+### 4. 生产环境打包与预览
 
 ```bash
 npm run build
-```
-
-构建完成后，可以在本地预览打包效果：
-
-```bash
 npm run preview
 ```
 
@@ -102,9 +96,7 @@ npm run preview
 
 ## 部署与自动化
 
-本项目现已完美适配 **Vercel** 自动化静态页面托管。
-
-当您向 GitHub 仓库的 `main` 分支提交代码并推送（`git push`）时，Vercel 关联项目将自动捕获更新，并在云端自动执行 `npm run build` 生成最新静态页面，全程无需人工干预即可完成秒级零停机发布。
+本项目适配 **Vercel** 自动化静态页面托管。向 GitHub 仓库的 `main` 分支推送代码（`git push`）后，Vercel 会自动执行 `npm run build` 并发布最新静态页面。
 
 ---
 
